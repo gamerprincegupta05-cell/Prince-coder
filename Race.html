@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Runner Game</title>
+    <style>
+        /* CSS for the game elements */
+        #game-container {
+            width: 400px;
+            height: 200px;
+            border: 2px solid black;
+            overflow: hidden; /* Keeps things inside the game area */
+            position: relative;
+            background-color: #f0f0f0;
+        }
+
+        #player {
+            width: 20px;
+            height: 20px;
+            background-color: blue;
+            position: absolute;
+            bottom: 0;
+            left: 50px;
+            transition: bottom 0.2s; /* Smooth jumping animation */
+        }
+
+        #obstacle {
+            width: 20px;
+            height: 20px;
+            background-color: red;
+            position: absolute;
+            bottom: 0;
+            right: 0; /* Starts on the right */
+            animation: move-left 1.5s infinite linear; /* Keyframe animation for movement */
+        }
+
+        @keyframes move-left {
+            0% { right: 0; }
+            100% { right: 100%; } /* Moves completely across the screen */
+        }
+
+        #score {
+            margin-top: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>Simple Jump Game</h1>
+
+    <div id="game-container">
+        <div id="player"></div>
+        <div id="obstacle"></div>
+    </div>
+
+    <div id="score">Score: 0</div>
+    <p>Press the **Spacebar** or click inside the container to jump!</p>
+
+    <script>
+        // JavaScript for the game logic
+        const player = document.getElementById('player');
+        const obstacle = document.getElementById('obstacle');
+        const gameContainer = document.getElementById('game-container');
+        const scoreDisplay = document.getElementById('score');
+        let isJumping = false;
+        let score = 0;
+        let gameInterval;
+        let scoreInterval;
+
+        // --- Jumping Functionality ---
+        function jump() {
+            if (isJumping) return;
+            isJumping = true;
+            
+            // Apply the jump style
+            player.style.bottom = '80px'; 
+
+            // After a short time, bring the player back down
+            setTimeout(() => {
+                player.style.bottom = '0';
+            }, 500); // Jump time: 500ms
+
+            // Allow jumping again after the player lands
+            setTimeout(() => {
+                isJumping = false;
+            }, 700);
+        }
+
+        // Event listeners for jumping
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                jump();
+            }
+        });
+
+        gameContainer.addEventListener('click', jump);
+
+
+        // --- Collision Detection and Game Over ---
+        function checkCollision() {
+            // Get the current positions and sizes
+            const playerRect = player.getBoundingClientRect();
+            const obstacleRect = obstacle.getBoundingClientRect();
+            const containerRect = gameContainer.getBoundingClientRect();
+
+            // Calculate positions relative to the game container
+            const playerLeft = playerRect.left - containerRect.left;
+            const playerRight = playerRect.right - containerRect.left;
+            const playerBottom = containerRect.bottom - playerRect.bottom;
+
+            const obstacleLeft = obstacleRect.left - containerRect.left;
+            const obstacleRight = obstacleRect.right - containerRect.left;
+            const obstacleBottom = containerRect.bottom - obstacleRect.bottom;
+
+            // Simple Axis-Aligned Bounding Box (AABB) collision
+            if (
+                // Horizontal overlap
+                playerRight > obstacleLeft && playerLeft < obstacleRight &&
+                // Vertical overlap (checking if the bottom of player overlaps the top of obstacle, or vice versa)
+                playerBottom < obstacleRect.height + obstacleBottom // Simplified vertical check
+            ) {
+                // Collision detected!
+                gameOver();
+            }
+        }
+
+        // Game loop for continuous collision checking
+        gameInterval = setInterval(checkCollision, 10); // Check every 10ms
+
+        // Score update loop
+        scoreInterval = setInterval(() => {
+            score++;
+            scoreDisplay.textContent = `Score: ${score}`;
+        }, 100); // Add score every 100ms
+
+        function gameOver() {
+            clearInterval(gameInterval); // Stop collision checks
+            clearInterval(scoreInterval); // Stop scoring
+            
+            // Pause the obstacle movement animation
+            obstacle.style.animationPlayState = 'paused';
+
+            // Show an alert to the user
+            alert(`Game Over! Your score was: ${score}. Refresh to play again.`);
+        }
+
+    </script>
+</body>
+</html>
