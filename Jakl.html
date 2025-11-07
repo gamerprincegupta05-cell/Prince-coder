@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏃 Running Jump Game - Levels</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+        font-family: sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: linear-gradient(to top, #aee1f9, #ffffff);
+        overflow: hidden;
+        height: 100vh;
+    }
+
+    #game-container {
+        width: 400px;
+        height: 200px;
+        border: 3px solid #333;
+        position: relative;
+        overflow: hidden;
+        background: url('https://i.imgur.com/Bq7GgBe.png');
+        background-size: cover;
+        animation: moveBg 5s linear infinite;
+        margin-top: 10px;
+    }
+
+    @keyframes moveBg {
+        from { background-position: 0 0; }
+        to { background-position: -400px 0; }
+    }
+
+    #ground {
+        width: 100%;
+        height: 40px;
+        background: url('https://i.imgur.com/yzj5Y0Z.png');
+        background-repeat: repeat-x;
+        position: absolute;
+        bottom: 0;
+        animation: groundMove 1.5s linear infinite;
+    }
+
+    @keyframes groundMove {
+        from { background-position: 0 0; }
+        to { background-position: -400px 0; }
+    }
+
+    #player {
+        width: 40px;
+        height: 40px;
+        position: absolute;
+        bottom: 40px;
+        left: 50px;
+        background: url('https://i.imgur.com/Oa1FJ3s.gif');
+        background-size: cover;
+    }
+
+    #obstacle {
+        width: 30px;
+        height: 30px;
+        background: url('https://i.imgur.com/2nCt3Sbl.png');
+        background-size: cover;
+        position: absolute;
+        bottom: 40px;
+        right: 0;
+    }
+
+    #score {
+        margin: 10px;
+        font-size: 18px;
+        font-weight: bold;
+    }
+
+    #controls {
+        margin-top: 10px;
+    }
+
+    button, select {
+        padding: 8px 15px;
+        margin: 5px;
+        font-size: 16px;
+        border: none;
+        background: #007bff;
+        color: #fff;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+
+    button:hover, select:hover { background: #0056b3; }
+
+</style>
+</head>
+<body>
+
+<h2>🏃 Running Jump Game</h2>
+
+<!-- Level selector -->
+<div id="controls">
+    <label for="level">Select Level: </label>
+    <select id="level">
+        <option value="easy">Easy</option>
+        <option value="medium">Medium</option>
+        <option value="hard">Hard</option>
+    </select>
+    <button id="startBtn">Start Game</button>
+</div>
+
+<div id="game-container" style="display:none;">
+    <div id="ground"></div>
+    <div id="player"></div>
+    <div id="obstacle"></div>
+</div>
+
+<div id="score" style="display:none;">Score: 0</div>
+<button id="restart" style="display:none;">Restart</button>
+
+<audio id="bgMusic" src="https://cdn.pixabay.com/download/audio/2022/10/19/audio_97e4fa78a6.mp3?filename=retro-game-music-114029.mp3" loop></audio>
+<p>Press <b>Space</b> or <b>Click</b> to jump!</p>
+
+<script>
+const player = document.getElementById('player');
+const obstacle = document.getElementById('obstacle');
+const scoreDisplay = document.getElementById('score');
+const restartBtn = document.getElementById('restart');
+const bgMusic = document.getElementById('bgMusic');
+const gameContainer = document.getElementById('game-container');
+const startBtn = document.getElementById('startBtn');
+const levelSelect = document.getElementById('level');
+
+let jumping = false;
+let gameOver = false;
+let score = 0;
+let obstacleSpeed = 4;
+let obstacleX = 400;
+let gameLoop;
+
+// --- Start Game ---
+startBtn.addEventListener('click', () => {
+    const level = levelSelect.value;
+
+    if (level === 'easy') obstacleSpeed = 4;
+    else if (level === 'medium') obstacleSpeed = 6;
+    else if (level === 'hard') obstacleSpeed = 8;
+
+    document.getElementById('controls').style.display = 'none';
+    gameContainer.style.display = 'block';
+    scoreDisplay.style.display = 'block';
+
+    bgMusic.volume = 0.4;
+    bgMusic.play();
+
+    obstacleX = 400;
+    score = 0;
+    gameOver = false;
+    moveObstacle();
+});
+
+// --- Jump Function ---
+function jump() {
+    if (jumping || gameOver) return;
+    jumping = true;
+    let up = setInterval(() => {
+        let bottom = parseInt(window.getComputedStyle(player).bottom);
+        if (bottom >= 130) {
+            clearInterval(up);
+            let down = setInterval(() => {
+                bottom = parseInt(window.getComputedStyle(player).bottom);
+                if (bottom <= 40) {
+                    clearInterval(down);
+                    jumping = false;
+                } else {
+                    player.style.bottom = bottom - 5 + 'px';
+                }
+            }, 20);
+        } else {
+            player.style.bottom = bottom + 5 + 'px';
+        }
+    }, 20);
+}
+
+// --- Obstacle Movement ---
+function moveObstacle() {
+    if (gameOver) return;
+
+    obstacleX -= obstacleSpeed;
+    if (obstacleX < -40) {
+        obstacleX = 400;
+        score++;
+        scoreDisplay.textContent = `Score: ${score}`;
+        // Slightly increase speed with progress
+        if (obstacleSpeed < 14) obstacleSpeed += 0.1;
+    }
+
+    obstacle.style.right = (400 - obstacleX) + 'px';
+    checkCollision();
+
+    gameLoop = requestAnimationFrame(moveObstacle);
+}
+
+// --- Collision Detection ---
+function checkCollision() {
+    const playerRect = player.getBoundingClientRect();
+    const obstacleRect = obstacle.getBoundingClientRect();
+
+    if (
+        playerRect.left < obstacleRect.right &&
+        playerRect.right > obstacleRect.left &&
+        playerRect.bottom > obstacleRect.top
+    ) {
+        endGame();
+    }
+}
+
+// --- End Game ---
+function endGame() {
+    cancelAnimationFrame(gameLoop);
+    gameOver = true;
+    bgMusic.pause();
+    alert(`💥 Game Over! Your Score: ${score}`);
+    restartBtn.style.display = 'block';
+}
+
+// --- Restart ---
+restartBtn.addEventListener('click', () => {
+    location.reload();
+});
+
+// --- Controls ---
+document.addEventListener('keydown', e => {
+    if (e.code === 'Space') jump();
+});
+document.addEventListener('click', jump);
+</script>
+</body>
+</html>
